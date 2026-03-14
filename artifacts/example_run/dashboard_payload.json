@@ -1,0 +1,69 @@
+{
+  "schema_version": "0.4.1",
+  "records": [
+    {
+      "state": "CA",
+      "week": "2025-01-05 00:00:00",
+      "incidence": 806621.6171632613,
+      "incidence_interval": [
+        685628.3745887721,
+        927614.8597377504
+      ],
+      "active_prevalence": 806621.6171632613,
+      "active_prevalence_interval": [
+        685628.3745887721,
+        927614.8597377504
+      ],
+      "ed_data_source": "counts",
+      "quality_flag": "prototype_clean_rebuild"
+    },
+    {
+      "state": "CA",
+      "week": "2025-01-12 00:00:00",
+      "incidence": 826167.8019489486,
+      "incidence_interval": [
+        702242.6316566063,
+        950092.9722412908
+      ],
+      "active_prevalence": 1632789.41911221,
+      "active_prevalence_interval": [
+        1387871.0062453784,
+        1877707.8319790412
+      ],
+      "ed_data_source": "counts",
+      "quality_flag": "prototype_clean_rebuild"
+    },
+    {
+      "state": "NY",
+      "week": "2025-01-05 00:00:00",
+      "incidence": 410259.82063753007,
+      "incidence_interval": [
+        348720.8475419005,
+        471798.79373315955
+      ],
+      "active_prevalence": 410259.82063753007,
+      "active_prevalence_interval": [
+        348720.8475419005,
+        471798.79373315955
+      ],
+      "ed_data_source": "counts",
+      "quality_flag": "prototype_clean_rebuild"
+    },
+    {
+      "state": "NY",
+      "week": "2025-01-12 00:00:00",
+      "incidence": 418649.2751496106,
+      "incidence_interval": [
+        355851.883877169,
+        481446.66642205213
+      ],
+      "active_prevalence": 828909.0957871407,
+      "active_prevalence_interval": [
+        704572.7314190696,
+        953245.4601552117
+      ],
+      "ed_data_source": "counts",
+      "quality_flag": "prototype_clean_rebuild"
+    }
+  ]
+}

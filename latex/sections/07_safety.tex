@@ -1,0 +1,40 @@
+\section{Safety Invariants}
+\label{sec:safety}
+
+The following invariants are enforced by the codebase and verified by the test suite.
+They exist to prevent regression to the legacy prototype's prevalence-inversion approach.
+
+\begin{enumerate}
+  \item \textbf{Do not fit prevalence as a latent state.}
+    The sole fitted quantity is $\log \irate_{s,t}$ (weekly log-incidence).
+    Active prevalence $P_{s,t}$ is always derived from incidence via Equation~\eqref{eq:prevalence}, never optimized directly.
+
+  \item \textbf{Do not infer prevalence from ED fractions by deterministic inversion.}
+    The legacy approach computed prevalence as $\hat{P} = f_{\mathrm{ED}} \cdot g(\text{demographics})$, where $g$ was an odds-ratio correction \citep{ladau2024prevalence}.
+    This is explicitly forbidden.
+    ED fractions enter only through the binomial or fractional-binomial \emph{likelihood} (Equations~\ref{eq:ed_binom}--\ref{eq:ed_frac}).
+
+  \item \textbf{Do not collapse hospital observations to same-week prevalence $\times$ severity.}
+    The legacy approach set $y^{(\mathrm{hosp})}_t = P_t \cdot s$ for some severity rate $s$, conflating delay structure.
+    The clean model uses an explicit delay kernel (Equation~\ref{eq:hosp_mean}).
+
+  \item \textbf{Do not use the ED fraction fallback when ED counts are present.}
+    The \texttt{build\_panel} module flags each row's ED data source.
+    When counts are valid (\texttt{ed\_data\_source = "counts"}), the fraction column is ignored regardless of its value.
+
+  \item \textbf{Do not use the ED fraction fallback when the fraction column is fully missing.}
+    If the fraction column exists but contains only null/NaN values, the ED data source is flagged as \texttt{"none"} and no ED likelihood is applied.
+    This prevents silent use of a degenerate fraction column.
+
+  \item \textbf{COVID estimates must be invariant to the addition of other pathogens.}
+    The multi-pathogen pipeline (Section~\ref{sec:multipathogen}) fits each pathogen independently with its own seed and data.
+    Adding or removing flu/RSV must not change the COVID incidence estimate.
+\end{enumerate}
+
+These invariants are tested by the regression test suite in the \texttt{tests/} directory, including:
+\begin{itemize}
+  \item \texttt{test\_no\_ed\_data\_bug.py}: verifies the model handles missing ED data without error
+  \item \texttt{test\_fraction\_fallback.py}: verifies fraction fallback is used only when counts are absent
+  \item \texttt{test\_zero\_hospital\_counts.py}: verifies zero hospital counts are handled via the negative-binomial likelihood
+  \item \texttt{test\_simulation\_recovery.py}: verifies the model can recover fitted incidence from synthetic data
+\end{itemize}

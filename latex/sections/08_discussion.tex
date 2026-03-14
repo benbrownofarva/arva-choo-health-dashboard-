@@ -1,0 +1,51 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Comparison with the legacy approach}
+
+The legacy prototype treated prevalence as the central fitted quantity, inverting observed ED fractions through a noncentral hypergeometric correction for healthcare-seeking bias \citep{ladau2024prevalence}.
+While this yielded point estimates, it suffered from several structural problems:
+\begin{itemize}
+  \item ED fractions were treated as sufficient statistics for prevalence, ignoring the generative relationship between incidence, prevalence, and observation.
+  \item Hospital admissions were linked to same-week prevalence without accounting for the delay between symptom onset and admission \citep{lauer2020incubation, linton2020incubation}.
+  \item Zero hospital counts were numerically unstable under the deterministic inversion.
+  \item Missing ED numerators or denominators required ad-hoc imputation.
+\end{itemize}
+
+The latent-incidence framework resolves each of these by construction: incidence is the fitted state, prevalence is derived, the delay kernel handles hospital timing, the negative-binomial likelihood accommodates zeros, and the ED data-source flagging mechanism handles missing data explicitly.
+
+\subsection{Limitations}
+
+\paragraph{Independence across states.}
+The current model fits each state independently.
+A hierarchical or spatial model could borrow strength across states, particularly for small states with noisy hospital counts \citep{gelman2006data, banerjee2014hierarchical}.
+
+\paragraph{Fixed hyperparameters.}
+The delay kernel $\mathbf{k}$, hospitalization rate $\rho$, ED logistic parameters $(\alpha, \beta)$, and overdispersion $\phi$ are currently fixed.
+Estimating these from data---either via cross-validation or by including them in the MAP objective---would improve calibration \citep{held2005multivariate}.
+
+\paragraph{Uncertainty quantification.}
+The $\pm 15\%$ intervals are a placeholder.
+Profile-likelihood intervals \citep{venzon1988method} or Laplace approximations \citep{tierney1986accurate} to the posterior would provide better-calibrated uncertainty.
+
+\paragraph{Synthetic data only.}
+The current demonstration uses simulated data.
+Validation against held-out real surveillance data is necessary before deployment.
+
+\paragraph{Co-infection.}
+The additive multi-pathogen assumption (Section~\ref{sec:multipathogen}) ignores co-infection dynamics, which may be relevant during periods of concurrent high activity \citep{stowe2021interactions}.
+
+\subsection{Future directions}
+
+\begin{itemize}
+  \item \textbf{Hierarchical modeling.}
+    A partial-pooling model across states and counties would improve small-area estimates \citep{gelman2006data}.
+  \item \textbf{Nowcasting.}
+    Incorporating reporting delays via a nowcasting layer would allow the model to produce estimates for the most recent (incompletely reported) weeks \citep{mcgough2020nowcasting, hohle2014bayesian}.
+  \item \textbf{Wastewater integration.}
+    Wastewater viral concentrations provide a third observation channel that could be integrated into the likelihood framework \citep{wu2020sars, biobot_wastewater_2023}.
+  \item \textbf{Automated CDC data refresh.}
+    The fetch-and-adapt pipeline is designed for periodic automated execution, enabling weekly dashboard updates from live CDC feeds.
+  \item \textbf{Real-data validation.}
+    Side-by-side comparison with CDC FluView ILINet estimates \citep{CDC_FluView_2024} and the CDC COVID-19 community levels \citep{cdc_community_levels_2022} would establish external validity.
+\end{itemize}

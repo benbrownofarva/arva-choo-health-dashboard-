@@ -1,0 +1,58 @@
+\section{Multi-Pathogen Estimation}
+\label{sec:multipathogen}
+
+The latent-incidence model (Section~\ref{sec:model}) is pathogen-agnostic: it fits a single incidence curve from hospital and ED observations for one pathogen at a time.
+To produce a multi-pathogen dashboard covering COVID-19, influenza, and RSV simultaneously, we run the model independently for each pathogen and combine the outputs.
+
+\subsection{Pathogen-specific data streams}
+
+Each pathogen has its own hospital admission counts and ED visit observations.
+In the CDC surveillance ecosystem, these originate from:
+
+\begin{itemize}
+  \item \textbf{Hospital admissions.} The NHSN Hospital Respiratory Data (HRD) weekly metrics report separate admission counts for confirmed COVID-19, influenza, and RSV by jurisdiction \citep{cdc_nhsn_2024}.
+  \item \textbf{ED visits.} The NSSP ED visit trajectories dataset reports pathogen-specific ED visit percentages for COVID-19, influenza, and RSV \citep{hartnett2020syndromic, cdc_nssp_2024}.
+\end{itemize}
+
+\subsection{Independent fitting}
+
+For each pathogen $p \in \{\text{COVID}, \text{flu}, \text{RSV}\}$, the model solves the MAP objective in Equation~\eqref{eq:objective} using pathogen-specific observations, yielding an incidence estimate $\hat{\irate}^{(p)}_{s,t}$ per state and week.
+The three fits are independent: changing influenza parameters does not affect the COVID estimate, and vice versa.
+
+\subsection{Influenza as the ILI remainder}
+\label{sec:multipathogen:ili}
+
+In the NSSP framework, the influenza ED signal captures influenza-like illness (ILI) visits that test positive for influenza specifically, as distinct from COVID-19 or RSV \citep{CDC_FluView_2024}.
+Because the model fits each pathogen's hospital and ED data stream independently, the influenza estimate naturally represents the ILI burden \emph{attributable to influenza} rather than to COVID-19.
+This avoids the double-counting problem that arises when a single ILI-based estimate is used for all respiratory pathogens.
+
+\subsection{Seasonal profiles}
+
+In the synthetic demonstration, each pathogen is assigned a seasonal modulation envelope reflecting typical respiratory-season dynamics in the Northern Hemisphere \citep{tamerius2013environmental}:
+
+\begin{table}[h]
+\centering
+\caption{Pathogen simulation parameters in the demo.}
+\label{tab:pathogen_params}
+\begin{tabular}{lccc}
+\toprule
+Pathogen & Base share & Peak timing & Seed \\
+\midrule
+COVID-19 & 1.0 (reference) & Flat (no modulation) & 7 \\
+Influenza & 0.6 $\times$ baseline & Early winter, declining & 107 \\
+RSV & 0.2 $\times$ baseline & Very early season, rapid decline & 207 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The COVID-19 estimate uses the identical simulation parameters (seed, share, seasonal profile) as the original single-pathogen demo, ensuring backward compatibility.
+Influenza and RSV are additive pathogens layered on top.
+
+\subsection{Combined estimates}
+
+The combined incidence and prevalence at each state-week are the sums of the per-pathogen estimates:
+\begin{align}
+  \irate^{(\mathrm{combined})}_{s,t} &= \irate^{(\mathrm{COVID})}_{s,t} + \irate^{(\mathrm{flu})}_{s,t} + \irate^{(\mathrm{RSV})}_{s,t}, \\
+  P^{(\mathrm{combined})}_{s,t} &= P^{(\mathrm{COVID})}_{s,t} + P^{(\mathrm{flu})}_{s,t} + P^{(\mathrm{RSV})}_{s,t}.
+\end{align}
+This additive structure is valid under the assumption that co-infection rates are negligible relative to single-pathogen incidence, which is generally supported by surveillance data \citep{stowe2021interactions, COVID_flu_coinfection_2022}.

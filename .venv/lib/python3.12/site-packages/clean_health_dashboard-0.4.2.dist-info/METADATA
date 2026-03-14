@@ -1,0 +1,5 @@
+Metadata-Version: 2.4
+Name: clean-health-dashboard
+Version: 0.4.2
+Summary: Careful latent-incidence rebuild for ED + hospital surveillance fusion
+Requires-Python: >=3.10

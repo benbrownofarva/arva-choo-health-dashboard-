@@ -1,0 +1,7 @@
+We present a clean rebuild of a US respiratory-pathogen burden dashboard around a weekly latent-incidence estimator.
+The framework replaces the legacy approach of algebraically inverting emergency-department (ED) visit fractions with a principled generative model in which weekly latent incidence is the sole fitted state.
+Hospital admissions enter through a delay-kernel convolution with a negative-binomial likelihood; ED observations enter through a binomial likelihood when numerator/denominator counts are available, with a fractional-binomial fallback otherwise.
+Active prevalence is derived downstream as a convolution summary, never as the latent fitted quantity.
+The model is fitted independently for three respiratory pathogens---COVID-19, influenza, and RSV---across all 50 US states and the District of Columbia, with county-level breakdowns for 234 named counties.
+All estimates are expressed as per-capita percentages and served to an interactive choropleth dashboard that loads pre-computed snapshots with zero network latency.
+We document the model specification, the multi-pathogen estimation strategy, the synthetic-data simulation, the dashboard architecture, and the safety invariants that prevent regression to the legacy approach.

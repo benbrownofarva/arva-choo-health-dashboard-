@@ -1,0 +1,101 @@
+\section{Model Specification}
+\label{sec:model}
+
+\subsection{Latent state}
+\label{sec:model:latent}
+
+For each state $s$ and week $t \in \{1, \ldots, T\}$, the latent quantity is the weekly incidence $\irate_{s,t} > 0$.
+We parametrize on the log scale, writing $\theta_{s,t} = \log \irate_{s,t}$, and fit $\boldsymbol{\theta}_s = (\theta_{s,1}, \ldots, \theta_{s,T})$ independently per state via L-BFGS-B optimization \citep{byrd1995limited}.
+
+\subsection{Active prevalence (derived)}
+\label{sec:model:prevalence}
+
+Active prevalence is a downstream summary, computed by convolving incidence with a rectangular window of width $D$ weeks (the mean infectious duration):
+\begin{equation}
+  P_{s,t} = \sum_{d=0}^{D-1} \irate_{s, t-d},
+  \label{eq:prevalence}
+\end{equation}
+where terms with $t - d < 1$ are omitted.
+In the current configuration, $D = 2$ weeks.
+Critically, $P_{s,t}$ is never the fitted state; it is always derived from the incidence trajectory after optimization.
+
+\subsection{Hospital observation likelihood}
+\label{sec:model:hospital}
+
+Observed weekly hospital admissions $y^{(\mathrm{hosp})}_{s,t}$ are linked to latent incidence through a delay kernel $\mathbf{k} = (k_0, k_1, \ldots, k_{K-1})$ and a hospitalization rate $\rho$:
+\begin{equation}
+  \mu^{(\mathrm{hosp})}_{s,t} = \rho \sum_{j=0}^{K-1} \bar{k}_j \, \irate_{s, t-j},
+  \label{eq:hosp_mean}
+\end{equation}
+where $\bar{k}_j = k_j / \sum_i k_i$ is the normalized kernel.
+The default kernel is $\mathbf{k} = (0.15, 0.55, 0.30)$, representing the fraction of hospitalizations attributable to infections 0, 1, and 2 weeks prior, respectively.
+The hospitalization rate is $\rho = 0.02$.
+
+Conditional on the mean $\mu^{(\mathrm{hosp})}_{s,t}$, admissions follow a negative-binomial distribution \citep{lawless1987negative}:
+\begin{equation}
+  y^{(\mathrm{hosp})}_{s,t} \sim \NB\!\left(\phi, \frac{\phi}{\phi + \mu^{(\mathrm{hosp})}_{s,t}}\right),
+  \label{eq:negbin}
+\end{equation}
+with overdispersion parameter $\phi = 20$.
+This parametrization has $\mathbb{E}[y] = \mu$ and $\mathrm{Var}[y] = \mu + \mu^2/\phi$, gracefully accommodating zero counts without special-casing \citep{hilbe2011negative}.
+
+The log-likelihood contribution is:
+\begin{equation}
+  \ell^{(\mathrm{hosp})}_s = \sum_{t=1}^{T} \left[ \log \Gamma(y_t + \phi) - \log \Gamma(\phi) - \log \Gamma(y_t + 1) + \phi \log p_t + y_t \log(1 - p_t) \right],
+  \label{eq:hosp_ll}
+\end{equation}
+where $p_t = \phi / (\phi + \mu^{(\mathrm{hosp})}_{s,t})$.
+
+\subsection{ED observation likelihood}
+\label{sec:model:ed}
+
+The probability that a given ED visit is pathogen-positive is modeled as a logistic function of the per-capita incidence rate:
+\begin{equation}
+  \pi_{s,t} = \sigma\!\left(\alpha + \beta \cdot \frac{\irate_{s,t}}{N_s}\right),
+  \label{eq:ed_prob}
+\end{equation}
+where $\sigma(x) = 1 / (1 + e^{-x})$ is the logistic function, $N_s$ is the state population, and $(\alpha, \beta) = (-6, 120)$ are fixed hyperparameters that map typical incidence rates into reasonable ED positivity fractions \citep{mccullagh1989generalized}.
+
+\paragraph{When ED counts are available.}
+If both the total ED visit count $n_{s,t}$ and the pathogen-specific count $k_{s,t}$ are observed, the likelihood is binomial:
+\begin{equation}
+  k_{s,t} \sim \Bin(n_{s,t}, \pi_{s,t}).
+  \label{eq:ed_binom}
+\end{equation}
+
+\paragraph{Fractional-binomial fallback.}
+When only a smoothed ED fraction $f_{s,t} \in [0, 1]$ is available (i.e., the numerator and denominator are not separately reported), we approximate the likelihood using a pseudo-binomial with effective sample size $n_{\mathrm{eff}} = 500$:
+\begin{equation}
+  f_{s,t} \cdot n_{\mathrm{eff}} \sim \Bin(n_{\mathrm{eff}}, \pi_{s,t}).
+  \label{eq:ed_frac}
+\end{equation}
+This is equivalent to a beta-binomial approximation in which the fraction is treated as arising from $n_{\mathrm{eff}}$ independent Bernoulli trials \citep{skellam1948probability}.
+The fallback is engaged only when (i) the count columns are absent or fully missing, and (ii) the fraction column contains at least one non-null observation.
+
+\subsection{Smoothness prior}
+\label{sec:model:smoothness}
+
+A second-difference penalty on the log-incidence trajectory acts as a smoothness prior \citep{eilers1996flexible, ruppert2003semiparametric}:
+\begin{equation}
+  R(\boldsymbol{\theta}_s) = w \sum_{t=2}^{T} (\theta_{s,t} - \theta_{s,t-1})^2,
+  \label{eq:smooth}
+\end{equation}
+with weight $w = 5$.
+This penalizes rapid week-to-week changes on the log scale, acting as a Gaussian random-walk prior.
+
+\subsection{Objective}
+\label{sec:model:objective}
+
+The MAP objective for state $s$ is:
+\begin{equation}
+  \hat{\boldsymbol{\theta}}_s = \argmin_{\boldsymbol{\theta}_s} \left[ -\ell^{(\mathrm{hosp})}_s(\boldsymbol{\theta}_s) - \ell^{(\mathrm{ED})}_s(\boldsymbol{\theta}_s) + R(\boldsymbol{\theta}_s) \right].
+  \label{eq:objective}
+\end{equation}
+The model is fitted independently per state (pooled across weeks within each state but not across states), yielding a computational cost linear in the number of states and weeks.
+Optimization uses L-BFGS-B \citep{byrd1995limited} with initial values $\theta^{(0)}_{s,t} = \log(y^{(\mathrm{hosp})}_{s,t} + 1)$.
+
+\subsection{Uncertainty intervals}
+\label{sec:model:uncertainty}
+
+The current implementation reports approximate uncertainty intervals as $\pm 15\%$ of the point estimate.
+A planned extension replaces this with profile-likelihood or Laplace-approximation intervals \citep{tierney1986accurate}.

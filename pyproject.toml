@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "clean-health-dashboard"
+version = "0.4.2"
+description = "Careful latent-incidence rebuild for ED + hospital surveillance fusion"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

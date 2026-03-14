@@ -1,0 +1,13 @@
+{
+  "rows_input_hospital": 4,
+  "rows_input_ed": 4,
+  "rows_output_panel": 4,
+  "states": [
+    "CA",
+    "NY"
+  ],
+  "week_min": "2025-01-05",
+  "week_max": "2025-01-12",
+  "used_ed_counts": true,
+  "used_ed_fraction": false
+}

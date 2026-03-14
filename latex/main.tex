@@ -1,0 +1,74 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Packages ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[margin=1in]{geometry}
+\usepackage{natbib}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{subcaption}
+% \usepackage{algorithm}    % uncomment if algorithm floats are needed
+% \usepackage{algpseudocode} % uncomment if pseudocode is needed
+
+% --- Code listing style ---
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  breaklines=true,
+  frame=single,
+  language=Python
+}
+
+% --- Macros ---
+\newcommand{\irate}{\lambda}           % latent incidence
+\newcommand{\NB}{\mathrm{NegBin}}
+\newcommand{\Bin}{\mathrm{Bin}}
+\newcommand{\logit}{\mathrm{logit}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+
+% --- Title ---
+\title{A Lightweight Latent-Incidence Framework for\\
+  Translating Emergency-Department Respiratory Surveillance\\
+  into Multi-Pathogen Burden Estimates}
+
+\author{%
+  Arva Comprehensive Health Operations Outreach (ACHOO)
+}
+
+\date{March 2025 --- Working Draft}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/00_abstract}
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sections/01_introduction}
+\input{sections/02_model}
+\input{sections/03_multipathogen}
+\input{sections/04_data}
+\input{sections/05_dashboard}
+\input{sections/06_simulation}
+\input{sections/07_safety}
+\input{sections/08_discussion}
+
+\newpage
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\newpage
+\appendix
+\input{sections/appendix_schema}
+
+\end{document}

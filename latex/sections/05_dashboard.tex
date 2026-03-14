@@ -1,0 +1,58 @@
+\section{Dashboard Architecture}
+\label{sec:dashboard}
+
+\subsection{Design boundary}
+
+The browser-facing dashboard is a pure \emph{reader} of pre-computed estimates.
+It does not perform any burden estimation, model fitting, or data transformation.
+This separation ensures that the scientific logic (Python estimator) is decoupled from the presentation layer (HTML/JavaScript) and can be tested independently \citep{fowler2002patterns}.
+
+\subsection{Snapshot loading strategy}
+
+A persistent challenge for static-file dashboards is the browser's cross-origin restrictions when loading local JSON via \texttt{fetch()} from a \texttt{file://} URL.
+We solve this by embedding the pre-computed payload as an inline JavaScript variable:
+
+\begin{enumerate}
+  \item When the estimator writes \texttt{dashboard\_payload.json}, it also writes \texttt{snapshot.js}---a script that sets \texttt{const DASHBOARD\_SNAPSHOT = \{...\}}.
+  \item Similarly, the US state GeoJSON boundaries are pre-wrapped in \texttt{geojson.js} as \texttt{const US\_STATES\_GEOJSON = \{...\}}.
+  \item The HTML loads both scripts synchronously before the application code.
+  \item \texttt{app.js} checks for the inline variable first; if absent (e.g., when served over HTTP), it falls back to \texttt{fetch()}.
+\end{enumerate}
+
+This yields zero-latency loading with no server, no CORS workaround, and no network dependency.
+
+\subsection{Frontend components}
+
+The dashboard comprises:
+
+\begin{itemize}
+  \item \textbf{Choropleth map.}
+    A Leaflet-based \citep{leaflet} US state map colored by the selected metric (combined prevalence, or per-pathogen: COVID, flu, RSV).
+    Color scales follow the thresholds in Table~\ref{tab:color_scales}.
+  \item \textbf{Scorecard cards.}
+    Three summary cards showing the national average prevalence for each pathogen.
+  \item \textbf{State detail panel.}
+    Activated on state click; shows per-pathogen trend charts (Chart.js line and bar charts) and a county-level breakdown table for the most recent week.
+  \item \textbf{Metric and mode toggles.}
+    Users can switch between ED-visit-percentage mode and estimated-prevalence mode, and between combined and per-pathogen views.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Map color scale thresholds.}
+\label{tab:color_scales}
+\begin{tabular}{lcccccc}
+\toprule
+Mode & \multicolumn{6}{c}{Break points (\%)} \\
+\midrule
+ED Visit \% & 0.5 & 1.0 & 2.0 & 4.0 & 8.0 & $>$8.0 \\
+Est.\ Prevalence & 0.1 & 0.5 & 1.0 & 3.0 & 6.0 & $>$6.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Payload schema}
+
+The JSON payload (schema version 0.4.2) includes both state-level and county-level records.
+Each record contains per-pathogen incidence and prevalence as per-capita percentages, combined totals, raw case counts, confidence intervals, and data-source metadata.
+The full schema is documented in Appendix~\ref{sec:appendix:schema}.

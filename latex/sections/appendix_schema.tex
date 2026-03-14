@@ -1,0 +1,51 @@
+\section{Dashboard Payload Schema Reference}
+\label{sec:appendix:schema}
+
+The JSON payload (schema version 0.4.2) is structured as:
+\begin{lstlisting}
+{
+  "schema_version": "0.4.2",
+  "records": [ ... ]
+}
+\end{lstlisting}
+
+Each record in the \texttt{records} array contains the fields in Table~\ref{tab:schema}.
+
+\begin{table}[h]
+\centering
+\caption{Dashboard payload fields (v0.4.2).}
+\label{tab:schema}
+\small
+\begin{tabular}{lll}
+\toprule
+Field & Type & Description \\
+\midrule
+\texttt{state} & string & Two-letter state abbreviation \\
+\texttt{county} & string (opt.) & County name; absent for state-level records \\
+\texttt{week} & string & Week-ending timestamp \\
+\texttt{population} & integer & Population of state or county \\
+\texttt{covid\_incidence} & float & COVID-19 weekly incidence (\% of pop.) \\
+\texttt{flu\_incidence} & float & Influenza weekly incidence (\% of pop.) \\
+\texttt{rsv\_incidence} & float & RSV weekly incidence (\% of pop.) \\
+\texttt{covid\_prevalence} & float & COVID-19 active prevalence (\% of pop.) \\
+\texttt{flu\_prevalence} & float & Influenza active prevalence (\% of pop.) \\
+\texttt{rsv\_prevalence} & float & RSV active prevalence (\% of pop.) \\
+\texttt{incidence} & float & Combined incidence, all pathogens (\%) \\
+\texttt{active\_prevalence} & float & Combined active prevalence (\%) \\
+\texttt{incidence\_interval} & [float, float] & Approx.\ interval for combined incidence \\
+\texttt{active\_prevalence\_interval} & [float, float] & Approx.\ interval for combined prevalence \\
+\texttt{incidence\_count} & float & Combined incidence, raw case count \\
+\texttt{prevalence\_count} & float & Combined prevalence, raw case count \\
+\texttt{ed\_data\_source} & string & \texttt{"counts"}, \texttt{"fraction"}, or \texttt{"none"} \\
+\texttt{quality\_flag} & string & Data quality marker \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{State vs.\ county records.}
+State-level records do not include the \texttt{county} field.
+County-level records include it and represent the major counties within each state (3--6 per state, with an ``Other'' bucket for the residual population).
+
+\paragraph{Units.}
+All incidence and prevalence fields are \textbf{per-capita percentages} (i.e., $100 \times \text{count} / \text{population}$).
+The \texttt{incidence\_count} and \texttt{prevalence\_count} fields provide the corresponding raw case counts for display contexts that require absolute numbers.

@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Timely estimation of respiratory-pathogen burden at the state and county level is central to public-health situational awareness during respiratory seasons \citep{biggerstaff2018systematic, cdc_resp_viruses_2024}.
+Two dominant surveillance channels---emergency-department (ED) visit fractions from the National Syndromic Surveillance Program (NSSP) and hospital admission counts from the National Healthcare Safety Network (NHSN)---provide complementary but differently biased views of true community incidence \citep{hartnett2020syndromic, cdc_nhsn_2024}.
+
+A common shortcut in early dashboard prototypes was to treat the observed ED fraction as a direct proxy for population prevalence, algebraically inverting it via a sampling-bias correction factor \citep{ladau2024prevalence}.
+While computationally convenient, this approach conflates the latent epidemiological state (incidence) with a downstream observable (ED visits), ignores the delay structure between infection and hospitalization, and cannot gracefully handle zero hospital counts or missing ED numerators.
+
+This document describes a clean rebuild of the burden-estimation pipeline around a \emph{weekly latent-incidence} target.
+The key design principles are:
+
+\begin{enumerate}
+  \item \textbf{Latent incidence as the sole fitted state.}
+    The model fits $\log \irate_{s,t}$ (log weekly incidence in state $s$ at week $t$) via maximum a~posteriori (MAP) estimation.
+    Prevalence is derived downstream, never fitted directly.
+  \item \textbf{Explicit observation models for each channel.}
+    Hospital admissions follow a negative-binomial likelihood with a delay kernel \citep{lawless1987negative, lloyd2007statistical}.
+    ED visit counts follow a binomial likelihood \citep{mccullagh1989generalized}.
+    When only smoothed ED fractions are available, a fractional-binomial approximation is used.
+  \item \textbf{Multi-pathogen estimation.}
+    COVID-19, influenza, and RSV are fitted independently with pathogen-specific seasonal profiles.
+    The influenza estimate reflects ILI burden beyond COVID-specific contributions.
+  \item \textbf{Reproducibility and safety.}
+    The codebase enforces invariants that prevent regression to the legacy prevalence-inversion approach (Section~\ref{sec:safety}).
+\end{enumerate}
+
+The remainder of this document is organized as follows.
+Section~\ref{sec:model} specifies the latent-incidence model and its likelihood components.
+Section~\ref{sec:multipathogen} describes the multi-pathogen estimation strategy.
+Section~\ref{sec:data} covers the data ingestion boundary and CDC source alignment.
+Section~\ref{sec:dashboard} describes the dashboard architecture and snapshot-loading strategy.
+Section~\ref{sec:simulation} details the 50-state synthetic-data simulation.
+Section~\ref{sec:safety} enumerates the safety invariants.
+Section~\ref{sec:discussion} discusses limitations and future directions.

@@ -1,0 +1,60 @@
+\section{Synthetic Data Simulation}
+\label{sec:simulation}
+
+The demonstration pipeline generates synthetic surveillance data for all 50 US states plus the District of Columbia, with county-level breakdowns within each state.
+This section documents the data-generating process.
+
+\subsection{State-level simulation}
+
+\paragraph{Population.}
+Each state is assigned its approximate 2024 Census population estimate (e.g., California: 39,030,000; Wyoming: 577,000).
+
+\paragraph{Regional correlation.}
+States are grouped into four Census regions---Northeast, Midwest, South, and West---each with a distinct base incidence level and a shared regional random walk:
+\begin{equation}
+  \irate^{(\mathrm{region})}_{r,t} = b_r + \sum_{\tau=1}^{t} \varepsilon_{r,\tau}, \quad \varepsilon_{r,\tau} \sim \mathcal{N}(0, 80),
+\end{equation}
+where $b_r$ is the region-specific base incidence (ranging from 1800 for West to 2800 for Northeast).
+
+\paragraph{State-specific noise.}
+Each state adds an independent random walk:
+\begin{equation}
+  \irate_{s,t} = \max\!\left( \irate^{(\mathrm{region})}_{r(s),t} + \sum_{\tau=1}^{t} \eta_{s,\tau}, \; 200 \right) \cdot c_p \cdot w_t \cdot \min\!\left(\max\!\left(\frac{N_s}{5 \times 10^6}, 0.3\right), 8\right),
+\end{equation}
+where $\eta_{s,\tau} \sim \mathcal{N}(0, 100)$, $c_p$ is the pathogen share, $w_t$ is the seasonal weight, and the final factor scales incidence by relative population size.
+
+\paragraph{Hospital observations.}
+Hospital admissions are drawn from:
+\begin{equation}
+  y^{(\mathrm{hosp})}_{s,t} \sim \NB\!\left(20, \frac{20}{20 + \mu^{(\mathrm{hosp})}_{s,t}}\right),
+\end{equation}
+where $\mu^{(\mathrm{hosp})}_{s,t}$ is computed via the delay kernel convolution (Equation~\ref{eq:hosp_mean}).
+
+\paragraph{ED observations.}
+Total ED visits are drawn from $\mathrm{Poisson}(\bar{n}_s)$, where $\bar{n}_s$ scales with population.
+Pathogen-specific counts are drawn from $\Bin(n_{s,t}, \pi_{s,t})$ with $\pi_{s,t}$ given by Equation~\eqref{eq:ed_prob}.
+
+\paragraph{Fraction-only states.}
+Three states (NY, GA, MN) are designated as fraction-only, meaning their ED numerator and denominator are withheld and replaced by the observed fraction $f_{s,t} = k_{s,t}/n_{s,t}$.
+This exercises the fractional-binomial fallback code path.
+
+\subsection{County-level simulation}
+
+Each state has 3--6 named counties drawn from real Census geography \citep{census_counties_2024}, with population shares summing to 1 (the residual is aggregated as ``Other'').
+The full simulation includes 234 unique county names across all states.
+
+County incidence tracks the parent state's trajectory with multiplicative noise:
+\begin{equation}
+  \irate^{(\mathrm{county})}_{c,t} = \irate_{s(c),t} \cdot \gamma_c \cdot \xi_{c,t}, \quad \xi_{c,t} \sim \mathcal{N}(1, 0.15),
+\end{equation}
+where $\gamma_c$ is the county's population share.
+Hospital and ED observations are generated from the county-level incidence using the same likelihoods as the state level.
+
+\subsection{Summary statistics}
+
+The full demo produces:
+\begin{itemize}
+  \item 51 state-level entities $\times$ 10 weeks $\times$ 3 pathogens = 1,530 state-pathogen fits
+  \item ${\sim}234$ counties $\times$ 10 weeks $\times$ 3 pathogens = ${\sim}7,020$ county-pathogen fits
+  \item Final payload: 2,850 records (510 state + 2,340 county)
+\end{itemize}

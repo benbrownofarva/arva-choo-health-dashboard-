@@ -1,0 +1,65 @@
+\section{Data Ingestion and CDC Source Alignment}
+\label{sec:data}
+
+\subsection{Ingestion boundary}
+
+The estimator accepts tabular input via a disciplined ingestion layer that normalizes CDC-style surveillance tables into a clean panel schema.
+This boundary enforces column-aliasing rules (e.g., \texttt{jurisdiction}~$\to$~\texttt{state}, \texttt{hospitalizations}~$\to$~\texttt{hospital\_admissions}) without altering the model contract \citep{cdc_nhsn_2024}.
+
+The required columns are:
+\begin{itemize}
+  \item \texttt{state}: two-letter state abbreviation or jurisdiction name
+  \item \texttt{week}: week-ending date (accepts \texttt{week\_ending}, \texttt{week\_end})
+  \item \texttt{population}: state or county population
+  \item \texttt{hospital\_admissions}: weekly confirmed hospital admissions
+\end{itemize}
+
+For ED data, the panel accepts either:
+\begin{enumerate}
+  \item \textbf{Counts}: \texttt{ed\_visits\_total} and \texttt{ed\_visits\_pathogen} (binomial likelihood)
+  \item \textbf{Fraction fallback}: \texttt{ed\_fraction} (fractional-binomial approximation, used only when counts are absent)
+\end{enumerate}
+
+\subsection{ED data source flagging}
+
+Each row in the built panel is tagged with an \texttt{ed\_data\_source} field:
+\begin{itemize}
+  \item \texttt{"counts"}: both total and pathogen-specific ED visit counts are present and valid
+  \item \texttt{"fraction"}: only the smoothed ED fraction is available
+  \item \texttt{"none"}: no ED data is available for this row
+\end{itemize}
+The model selects the appropriate likelihood branch for each row based on this flag.
+The fraction fallback is never used when counts are present---this is an enforced safety invariant (Section~\ref{sec:safety}).
+
+\subsection{Public CDC source registry}
+
+The repository includes a registry of public CDC/Data.CDC.gov Socrata endpoints for respiratory surveillance \citep{socrata_open_data}:
+
+\begin{table}[h]
+\centering
+\caption{Built-in CDC data source registry.}
+\label{tab:cdc_sources}
+\begin{tabular}{lll}
+\toprule
+Registry key & Socrata dataset ID & Description \\
+\midrule
+\texttt{nssp\_ed\_trajectories} & \texttt{rdmq-nq56} & NSSP ED visit trajectories \\
+\texttt{nssp\_ed\_respiratory\_daily} & \texttt{vjzj-u7u8} & NSSP daily ED respiratory visits \\
+\texttt{ari\_activity\_state} & \texttt{f3zz-zga5} & ARI state-level activity \\
+\texttt{resp\_lens} & \texttt{ch5i-63ve} & Respiratory virus lens \\
+\texttt{nhsn\_hrd\_metrics} & \texttt{ua7e-t2fy} & NHSN weekly hospital metrics \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Pathogen-specific live adapters}
+
+Adapter modules translate raw CDC donor feeds into the normalized panel schema:
+\begin{itemize}
+  \item \textbf{ED trajectories} (\texttt{rdmq-nq56}): extracts weekly ED fraction by state and pathogen \citep{cdc_nssp_2024}.
+  \item \textbf{NSSP ED respiratory daily} (\texttt{vjzj-u7u8}): aggregates to weekly ED counts when possible, falling back to fraction.
+  \item \textbf{NHSN HRD metrics} (\texttt{ua7e-t2fy}): extracts weekly hospital admissions for COVID-19, influenza, or RSV by jurisdiction \citep{cdc_nhsn_2024}.
+\end{itemize}
+
+The adapters are intentionally conservative: raw data is fetched, then normalized into the existing panel schema.
+The estimator itself is never modified to accommodate a new data source.

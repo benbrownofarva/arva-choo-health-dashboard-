@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="COVID-19, Influenza, and RSV activity dashboard showing ED visit rates and estimated prevalence by US state and county, using CDC surveillance data.">
+  <title>ACHOO — Respiratory Pathogen Dashboard</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+  <noscript>
+    <p style="padding:2em;text-align:center;font-size:1.2em;">This dashboard requires JavaScript to display data. Please enable JavaScript in your browser.</p>
+  </noscript>
+
+  <!-- Loading overlay -->
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <span>Loading dashboard data...</span>
+  </div>
+
+  <!-- Error message -->
+  <div id="error-msg"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <h1>ACHOO Respiratory Pathogen Dashboard</h1>
+      <div class="subtitle">Arva Comprehensive Health Operations Outreach &mdash; COVID-19, Influenza &amp; RSV Activity by State</div>
+    </div>
+    <div class="search-container">
+      <input type="text" id="search-input" placeholder="Search by state name..." autocomplete="off" aria-label="Search by state name" />
+      <div id="search-dropdown"></div>
+    </div>
+    <div id="last-updated"></div>
+  </header>
+
+  <main>
+    <!-- National Scorecards -->
+    <section class="scorecards">
+      <div class="scorecard" id="card-covid"></div>
+      <div class="scorecard" id="card-flu"></div>
+      <div class="scorecard" id="card-rsv"></div>
+    </section>
+
+    <!-- US Map -->
+    <section class="map-section">
+      <div class="map-header">
+        <h2>US Map</h2>
+        <div class="map-controls">
+          <div class="mode-toggle">
+            <button class="mode-btn active" data-mode="ed">ED Visit %</button>
+            <button class="mode-btn" data-mode="prevalence">Est. Prevalence</button>
+          </div>
+          <div class="metric-toggle">
+            <button class="metric-btn active" data-metric="combined">Combined</button>
+            <button class="metric-btn" data-metric="covid">COVID</button>
+            <button class="metric-btn" data-metric="flu">Flu</button>
+            <button class="metric-btn" data-metric="rsv">RSV</button>
+          </div>
+        </div>
+      </div>
+      <div id="map-container"></div>
+    </section>
+
+    <!-- Detail Panel (shown on state click) -->
+    <section class="detail-panel" id="detail-panel">
+      <div class="detail-header">
+        <h2 id="detail-state-name">Select a state</h2>
+        <button class="close-btn" id="close-detail" aria-label="Close detail panel">&times;</button>
+      </div>
+
+      <div id="state-prevalence"></div>
+
+      <div class="charts-row">
+        <div class="chart-wrapper">
+          <canvas id="ed-chart"></canvas>
+        </div>
+        <div class="chart-wrapper">
+          <canvas id="hosp-chart"></canvas>
+        </div>
+      </div>
+
+      <div class="county-section">
+        <h3 id="county-table-title">County / State Data</h3>
+        <div class="county-table-container">
+          <table class="county-table">
+            <thead>
+              <tr>
+                <th>State / Week / County</th>
+                <th>COVID</th>
+                <th>Flu</th>
+                <th>RSV</th>
+              </tr>
+            </thead>
+            <tbody id="county-table-body">
+              <tr><td colspan="4" class="no-data-cell">Click a state on the map to view detail</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p><strong>Data Sources:</strong>
+      <a href="https://data.cdc.gov/Public-Health-Surveillance/NSSP-Emergency-Department-Visit-Trajectories/rdmq-nq56" target="_blank">NSSP ED Visits</a> |
+      <a href="https://data.cdc.gov/Laboratory-Surveillance/NREVSS-Test-Positivity/rgnm-fkqb" target="_blank">NREVSS Test Positivity</a> |
+      <a href="https://data.cdc.gov/Public-Health-Surveillance/Weekly-United-States-Hospitalization-Metrics-by-Jur/ua7e-t2fy" target="_blank">Hospital Admissions</a>
+    </p>
+    <p><strong>Disclaimer:</strong> This dashboard is provided by Arva Comprehensive Health Operations Outreach (ACHOO) for informational purposes only and is NOT a substitute for professional medical advice, diagnosis, or treatment. It does not provide risk assessments. Data is typically updated weekly on Fridays.</p>
+    <p>ED visit percentages represent the proportion of emergency department visits diagnosed with each pathogen. Smoothed values use CDC's weighted moving average methodology.</p>
+    <p><strong>Prevalence Estimation:</strong> Population prevalence is estimated using a noncentral hypergeometric MLE framework
+      (<a href="https://pubmed.ncbi.nlm.nih.gov/38572058/" target="_blank">Ladau et al. 2024</a>) that corrects for ED visit sampling bias.
+      The odds ratio (infected vs. uninfected ED visit probability) is modeled as a function of median income, population density, and median age
+      using US Census ACS data. Hospital admission counts provide a second, independently biased observation for parameter identification.</p>
+  </footer>
+
+  <!-- Libraries -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1.11.13/dayjs.min.js"></script>
+
+  <!-- App scripts (order matters) -->
+  <script src="js/config.js"></script>
+  <script src="js/data-service.js"></script>
+  <script src="data/geojson.js"></script>
+  <script src="js/map-view.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="data/snapshot.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

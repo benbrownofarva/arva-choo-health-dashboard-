@@ -1,0 +1,8 @@
+pathogen: covid
+hospital_kernel: [0.15, 0.55, 0.30]
+hosp_scale: 0.02
+hosp_phi: 20.0
+ed_alpha: -6.0
+ed_beta: 120.0
+n_eff_fraction: 500.0
+smooth_weight: 5.0

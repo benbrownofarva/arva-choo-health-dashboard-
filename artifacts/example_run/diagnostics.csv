@@ -1,0 +1,3 @@
+state,used_ed_counts,used_ed_fraction,hospital_loglike,ed_loglike,objective
+CA,True,False,-41.91674769981055,-10.197618114641955,52.11723220349607
+NY,True,False,-34.78213249766523,-9.790390925984411,44.57457228840632
